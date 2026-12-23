@@ -9,8 +9,26 @@ interface UnderConstructionProps {
   children: React.ReactNode;
 }
 
+// Déploiements de prévisualisation Vercel : on ignore le mode maintenance pour
+// pouvoir tester le site en ligne sans l'ouvrir au public sur bythiah.org.
+// (Le backend n'autorise pas non plus les origines *.vercel.app en CORS.)
+const IS_PREVIEW = process.env.NEXT_PUBLIC_DEPLOY_ENV === 'preview';
+
 export default function UnderConstruction({ lang, children }: UnderConstructionProps) {
-  const { data, error, isLoading, isUninitialized } = useGetSettingsQuery();
+  const { data, error, isLoading, isUninitialized } = useGetSettingsQuery(undefined, {
+    skip: IS_PREVIEW,
+  });
+
+  if (IS_PREVIEW) {
+    return (
+      <>
+        {children}
+        <div className="fixed bottom-3 left-3 z-[9999] rounded-full bg-black/80 px-3 py-1 text-xs font-medium text-white shadow-lg pointer-events-none">
+          {lang === 'fr' ? 'Prévisualisation — maintenance ignorée' : 'Preview — maintenance bypassed'}
+        </div>
+      </>
+    );
+  }
 
   // Tant que le backend n'a pas répondu : on affiche un loader plein écran
   // (évite le flash du site avant de savoir s'il est en maintenance).
