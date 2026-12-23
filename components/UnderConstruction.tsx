@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect, useState } from 'react';
 import { useGetSettingsQuery } from '@/lib/store/apiSlice';
 import { type Locale } from '@/lib/i18n';
 import NextImage from 'next/image';
@@ -9,22 +10,29 @@ interface UnderConstructionProps {
   children: React.ReactNode;
 }
 
-// Déploiements de prévisualisation Vercel : on ignore le mode maintenance pour
-// pouvoir tester le site en ligne sans l'ouvrir au public sur bythiah.org.
-// (Le backend n'autorise pas non plus les origines *.vercel.app en CORS.)
+// Sur les déploiements de prévisualisation Vercel et sur toutes les adresses
+// *.vercel.app (y compris celles des déploiements de production), on ignore le
+// mode maintenance pour tester le site en ligne sans l'ouvrir au public sur
+// bythiah.org. (Le backend n'autorise pas non plus les origines *.vercel.app en CORS.)
 const IS_PREVIEW = process.env.NEXT_PUBLIC_DEPLOY_ENV === 'preview';
 
 export default function UnderConstruction({ lang, children }: UnderConstructionProps) {
+  // Le nom d'hôte n'est connu que côté navigateur : null tant qu'il n'est pas lu.
+  const [host, setHost] = useState<string | null>(null);
+  useEffect(() => setHost(window.location.hostname), []);
+
+  const bypass = IS_PREVIEW || (host?.endsWith('.vercel.app') ?? false);
+
   const { data, error, isLoading, isUninitialized } = useGetSettingsQuery(undefined, {
-    skip: IS_PREVIEW,
+    skip: bypass || host === null,
   });
 
-  if (IS_PREVIEW) {
+  if (bypass) {
     return (
       <>
         {children}
         <div className="fixed bottom-3 left-3 z-[9999] rounded-full bg-black/80 px-3 py-1 text-xs font-medium text-white shadow-lg pointer-events-none">
-          {lang === 'fr' ? 'Prévisualisation — maintenance ignorée' : 'Preview — maintenance bypassed'}
+          {lang === 'fr' ? 'Test Vercel — maintenance ignorée' : 'Vercel test — maintenance bypassed'}
         </div>
       </>
     );
